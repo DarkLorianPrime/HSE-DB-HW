@@ -1,0 +1,39 @@
+WindowAgg  (cost=30.76..17196.56 rows=82762 width=105) (actual time=0.342..247.405 rows=12675 loops=1)
+  Buffers: shared hit=395763
+  ->  GroupAggregate  (cost=28.96..14920.60 rows=82762 width=73) (actual time=0.336..238.340 rows=12675 loops=1)
+        Group Key: f.user_id, f.currency_code, d.month_start, f.category_id, c.category_name
+        Buffers: shared hit=395763
+        ->  Incremental Sort  (cost=28.96..12230.84 rows=82762 width=51) (actual time=0.330..218.395 rows=83000 loops=1)
+              Sort Key: f.user_id, f.currency_code, d.month_start, f.category_id, c.category_name
+              Presorted Key: f.user_id
+              Full-sort Groups: 385  Sort Method: quicksort  Average Memory: 29kB  Peak Memory: 29kB
+              Pre-sorted Groups: 122  Sort Method: quicksort  Average Memory: 49kB  Peak Memory: 55kB
+              Buffers: shared hit=395763
+              ->  Nested Loop  (cost=0.99..8004.95 rows=82762 width=51) (actual time=0.064..171.948 rows=83000 loops=1)
+                    Buffers: shared hit=395763
+                    ->  Nested Loop  (cost=0.71..5832.99 rows=82762 width=51) (actual time=0.060..145.386 rows=83000 loops=1)
+                          Buffers: shared hit=394668
+                          ->  Index Scan using dim_category_pkey on dim_category c  (cost=0.28..219.72 rows=2400 width=33) (actual time=0.004..0.333 rows=2400 loops=1)
+                                Buffers: shared hit=42
+                          ->  Memoize  (cost=0.43..11.25 rows=36 width=34) (actual time=0.026..0.056 rows=35 loops=2400)
+                                Cache Key: c.user_id, c.category_id
+                                Cache Mode: logical
+                                Hits: 0  Misses: 2400  Evictions: 0  Overflows: 0  Memory Usage: 6024kB
+                                Buffers: shared hit=394626
+                                ->  Index Scan using fact_transactions_pkey on fact_transactions f  (cost=0.42..11.24 rows=36 width=34) (actual time=0.025..0.047 rows=35 loops=2400)
+                                      Index Cond: ((user_id = c.user_id) AND (movement_kind = 'expense'::analytics.movement_kind))
+                                      Filter: (c.category_id = category_id)
+                                      Rows Removed by Filter: 173
+                                      Buffers: shared hit=394626
+                    ->  Memoize  (cost=0.28..0.30 rows=1 width=8) (actual time=0.000..0.000 rows=1 loops=83000)
+                          Cache Key: f.movement_date
+                          Cache Mode: logical
+                          Hits: 82635  Misses: 365  Evictions: 0  Overflows: 0  Memory Usage: 39kB
+                          Buffers: shared hit=1095
+                          ->  Index Scan using dim_date_pkey on dim_date d  (cost=0.27..0.29 rows=1 width=8) (actual time=0.001..0.001 rows=1 loops=365)
+                                Index Cond: (calendar_date = f.movement_date)
+                                Buffers: shared hit=1095
+Planning:
+  Buffers: shared hit=29
+Planning Time: 0.391 ms
+Execution Time: 247.878 ms

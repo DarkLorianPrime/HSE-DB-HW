@@ -1,0 +1,137 @@
+// VixenFinances — аналитическая звезда
+// Database: PostgreSQL
+// Schema: analytics
+// Гранулярность: одно движение по счёту на строку факта
+
+Project VixenFinances_Analytics {
+  database_type: 'PostgreSQL'
+}
+
+Enum analytics.movement_kind {
+  income
+  expense
+  transfer_out
+  transfer_in
+}
+
+// ==========================================
+// Измерение: календарь
+// ==========================================
+
+Table analytics.dim_date {
+  calendar_date date [pk]
+  calendar_year integer [not null]
+  calendar_quarter smallint [not null]
+  calendar_month smallint [not null]
+  iso_weekday smallint [not null]
+  month_start date [not null]
+  quarter_start date [not null]
+}
+
+// ==========================================
+// Измерение: пользователи
+// ==========================================
+
+Table analytics.dim_user {
+  user_id bigint [pk]
+  display_name text [not null]
+}
+
+// ==========================================
+// Измерение: счета
+// ==========================================
+
+Table analytics.dim_account {
+  user_id bigint [not null]
+  account_id bigint [not null]
+  account_name text [not null]
+  bank_name text
+  account_type_name text [not null]
+  currency_code char(3) [not null]
+  opened_on date [not null]
+  closed_on date
+
+  indexes {
+    (user_id, account_id) [pk]
+    (user_id, account_id, currency_code) [unique]
+  }
+}
+
+// ==========================================
+// Измерение: категории
+// ==========================================
+
+Table analytics.dim_category {
+  user_id bigint [not null]
+  category_id bigint [not null]
+  category_name text [not null]
+  kind text [not null]
+
+  indexes {
+    (user_id, category_id) [pk]
+  }
+}
+
+// ==========================================
+// Измерение: контрагенты
+// ==========================================
+
+Table analytics.dim_merchant {
+  user_id bigint [not null]
+  merchant_id bigint [not null]
+  merchant_name text [not null]
+
+  indexes {
+    (user_id, merchant_id) [pk]
+  }
+}
+
+// ==========================================
+// Измерение: валюты
+// ==========================================
+
+Table analytics.dim_currency {
+  currency_code char(3) [pk]
+  currency_name text [not null]
+  minor_units smallint [not null]
+}
+
+// ==========================================
+// Таблица фактов: финансовые операции
+// ==========================================
+
+Table analytics.fact_transactions {
+  user_id bigint [not null]
+  source_transaction_id bigint [not null]
+  movement_kind analytics.movement_kind [not null]
+  movement_date date [not null]
+  account_id bigint [not null]
+  category_id bigint
+  merchant_id bigint
+  currency_code char(3) [not null]
+  signed_amount numeric(19,4) [not null]
+
+  indexes {
+    (user_id, source_transaction_id, movement_kind) [pk]
+    movement_date
+    (user_id, account_id, movement_date)
+  }
+
+  Note: 'Одно движение денежных средств по счёту на строку факта'
+}
+
+// ==========================================
+// Связи таблицы фактов с измерениями
+// ==========================================
+
+Ref fact_date: analytics.fact_transactions.movement_date > analytics.dim_date.calendar_date
+
+Ref fact_user: analytics.fact_transactions.user_id > analytics.dim_user.user_id
+
+Ref fact_account: analytics.fact_transactions.(user_id, account_id, currency_code) > analytics.dim_account.(user_id, account_id, currency_code)
+
+Ref fact_category: analytics.fact_transactions.(user_id, category_id) > analytics.dim_category.(user_id, category_id)
+
+Ref fact_merchant: analytics.fact_transactions.(user_id, merchant_id) > analytics.dim_merchant.(user_id, merchant_id)
+
+Ref fact_currency: analytics.fact_transactions.currency_code > analytics.dim_currency.currency_code

@@ -1,0 +1,24 @@
+Sort  (cost=6657.02..6681.02 rows=9600 width=112) (actual time=56.429..56.784 rows=6508 loops=1)
+  Sort Key: f.user_id, f.currency_code, d.month_start
+  Sort Method: quicksort  Memory: 561kB
+  Buffers: shared hit=2408
+  ->  HashAggregate  (cost=5854.04..6022.04 rows=9600 width=112) (actual time=50.852..53.696 rows=6508 loops=1)
+        Group Key: f.user_id, f.currency_code, d.month_start
+        Batches: 1  Memory Usage: 5009kB
+        Buffers: shared hit=2408
+        ->  Hash Join  (cost=13.21..4004.76 rows=92464 width=26) (actual time=0.439..25.455 rows=92559 loops=1)
+              Hash Cond: (f.movement_date = d.calendar_date)
+              Buffers: shared hit=2408
+              ->  Seq Scan on fact_transactions f  (cost=0.00..3746.01 rows=92464 width=26) (actual time=0.369..9.944 rows=92559 loops=1)
+                    Filter: (movement_kind = ANY ('{income,expense}'::analytics.movement_kind[]))
+                    Rows Removed by Filter: 14882
+                    Buffers: shared hit=2403
+              ->  Hash  (cost=8.65..8.65 rows=365 width=8) (actual time=0.067..0.068 rows=365 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 23kB
+                    Buffers: shared hit=5
+                    ->  Seq Scan on dim_date d  (cost=0.00..8.65 rows=365 width=8) (actual time=0.003..0.032 rows=365 loops=1)
+                          Buffers: shared hit=5
+Planning:
+  Buffers: shared hit=15
+Planning Time: 0.217 ms
+Execution Time: 57.038 ms

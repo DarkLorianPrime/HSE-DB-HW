@@ -1,0 +1,39 @@
+WindowAgg  (cost=31.43..17869.51 rows=82987 width=105) (actual time=0.345..269.459 rows=12675 loops=1)
+  Buffers: shared hit=465206
+  ->  GroupAggregate  (cost=29.57..15587.37 rows=82987 width=73) (actual time=0.339..260.236 rows=12675 loops=1)
+        Group Key: t.user_id, a.currency_code, ((t.occurred_on - ((EXTRACT(day FROM t.occurred_on))::integer - 1))), t.category_id, c.name
+        Buffers: shared hit=465206
+        ->  Incremental Sort  (cost=29.57..12475.36 rows=82987 width=47) (actual time=0.335..242.291 rows=83000 loops=1)
+              Sort Key: t.user_id, a.currency_code, ((t.occurred_on - ((EXTRACT(day FROM t.occurred_on))::integer - 1))), t.category_id, c.name
+              Presorted Key: t.user_id
+              Full-sort Groups: 385  Sort Method: quicksort  Average Memory: 29kB  Peak Memory: 29kB
+              Pre-sorted Groups: 122  Sort Method: quicksort  Average Memory: 45kB  Peak Memory: 52kB
+              Buffers: shared hit=465206
+              ->  Nested Loop  (cost=1.00..8236.37 rows=82987 width=47) (actual time=0.093..196.153 rows=83000 loops=1)
+                    Buffers: shared hit=465206
+                    ->  Nested Loop  (cost=0.71..4885.85 rows=82987 width=59) (actual time=0.081..157.161 rows=83000 loops=1)
+                          Buffers: shared hit=461726
+                          ->  Index Scan using categories_pkey on categories c  (cost=0.28..160.22 rows=2400 width=33) (actual time=0.006..0.360 rows=2400 loops=1)
+                                Buffers: shared hit=38
+                          ->  Memoize  (cost=0.43..8.88 rows=38 width=34) (actual time=0.029..0.061 rows=35 loops=2400)
+                                Cache Key: c.user_id, c.category_id
+                                Cache Mode: logical
+                                Hits: 0  Misses: 2400  Evictions: 0  Overflows: 0  Memory Usage: 6024kB
+                                Buffers: shared hit=461688
+                                ->  Index Scan using transactions_pkey on transactions t  (cost=0.42..8.87 rows=38 width=34) (actual time=0.029..0.054 rows=35 loops=2400)
+                                      Index Cond: (user_id = c.user_id)
+                                      Filter: ((kind = 'expense'::transaction_kind) AND (c.category_id = category_id))
+                                      Rows Removed by Filter: 215
+                                      Buffers: shared hit=461688
+                    ->  Memoize  (cost=0.29..0.38 rows=1 width=20) (actual time=0.000..0.000 rows=1 loops=83000)
+                          Cache Key: t.user_id, t.account_id
+                          Cache Mode: logical
+                          Hits: 81840  Misses: 1160  Evictions: 0  Overflows: 0  Memory Usage: 155kB
+                          Buffers: shared hit=3480
+                          ->  Index Scan using accounts_pkey on accounts a  (cost=0.28..0.37 rows=1 width=20) (actual time=0.001..0.001 rows=1 loops=1160)
+                                Index Cond: ((user_id = t.user_id) AND (account_id = t.account_id))
+                                Buffers: shared hit=3480
+Planning:
+  Buffers: shared hit=43
+Planning Time: 0.466 ms
+Execution Time: 269.936 ms

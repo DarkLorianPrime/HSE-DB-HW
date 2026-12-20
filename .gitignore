@@ -1,0 +1,6 @@
+.env
+.env.*
+!.env.example
+.idea/
+.venv/
+.DS_Store

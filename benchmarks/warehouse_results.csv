@@ -1,0 +1,5 @@
+database,report,model,runs,min_ms,max_ms,mean_ms,median_ms,speedup,planning_median_ms,actual_rows,join_nodes,shared_hit_blocks,shared_read_blocks,temp_read_blocks,temp_written_blocks,except_oltp_minus_olap,except_olap_minus_oltp
+vixenfinances_analytics_medium,monthly,oltp,5,72.123,77.873,74.7238,73.791,1.0,0.287,6508,1,2524,0,0,0,0,0
+vixenfinances_analytics_medium,monthly,olap,5,57.426,63.836,60.7316,60.361,1.2224946571461706,0.224,6508,1,2408,0,0,0,0,0
+vixenfinances_analytics_medium,category,oltp,5,278.359,292.822,285.7206,287.053,1.0,0.523,12675,2,465206,0,0,0,0,0
+vixenfinances_analytics_medium,category,olap,5,258.088,262.954,261.127,261.552,1.0974987765339206,0.402,12675,2,395763,0,0,0,0,0

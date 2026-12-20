@@ -1,0 +1,47 @@
+Incremental Sort  (cost=89.13..28328.07 rows=14400 width=221) (actual time=0.218..137.517 rows=14400 loops=1)
+  Sort Key: b.user_id, b.starts_on, b.budget_id
+  Presorted Key: b.user_id
+  Full-sort Groups: 400  Sort Method: quicksort  Average Memory: 30kB  Peak Memory: 30kB
+  Buffers: shared hit=266721
+  ->  Nested Loop  (cost=18.83..27767.84 rows=14400 width=221) (actual time=0.034..128.522 rows=14400 loops=1)
+        Buffers: shared hit=266721
+        ->  Nested Loop  (cost=0.72..1067.15 rows=14400 width=101) (actual time=0.022..12.583 rows=14400 loops=1)
+              Join Filter: (b.user_id = u.user_id)
+              Buffers: shared hit=6417
+              ->  Merge Join  (cost=0.43..214.37 rows=2400 width=84) (actual time=0.011..0.852 rows=2400 loops=1)
+                    Merge Cond: (c.user_id = u.user_id)
+                    Buffers: shared hit=45
+                    ->  Index Scan using categories_pkey on categories c  (cost=0.28..160.22 rows=2400 width=33) (actual time=0.005..0.340 rows=2400 loops=1)
+                          Buffers: shared hit=38
+                    ->  Index Scan using users_pkey on users u  (cost=0.15..23.15 rows=400 width=51) (actual time=0.004..0.064 rows=400 loops=1)
+                          Buffers: shared hit=7
+              ->  Memoize  (cost=0.30..0.98 rows=12 width=41) (actual time=0.001..0.004 rows=6 loops=2400)
+                    Cache Key: c.user_id, c.category_id
+                    Cache Mode: logical
+                    Hits: 0  Misses: 2400  Evictions: 0  Overflows: 0  Memory Usage: 1313kB
+                    Buffers: shared hit=6372
+                    ->  Index Scan using budgets_user_id_category_id_currency_code_starts_on_key on budgets b  (cost=0.29..0.97 rows=12 width=41) (actual time=0.001..0.002 rows=6 loops=2400)
+                          Index Cond: ((user_id = c.user_id) AND (category_id = c.category_id))
+                          Buffers: shared hit=6372
+        ->  Memoize  (cost=18.11..18.12 rows=1 width=32) (actual time=0.007..0.007 rows=1 loops=14400)
+              Cache Key: b.user_id, b.category_id, b.starts_on, b.ends_on, b.currency_code
+              Cache Mode: binary
+              Hits: 0  Misses: 14400  Evictions: 0  Overflows: 0  Memory Usage: 1820kB
+              Buffers: shared hit=260304
+              ->  Aggregate  (cost=18.10..18.11 rows=1 width=32) (actual time=0.007..0.007 rows=1 loops=14400)
+                    Buffers: shared hit=260304
+                    ->  Nested Loop  (cost=0.70..18.09 rows=1 width=6) (actual time=0.002..0.006 rows=5 loops=14400)
+                          Buffers: shared hit=260304
+                          ->  Index Only Scan using bench_expenses_covering_idx on transactions t  (cost=0.42..4.44 rows=1 width=22) (actual time=0.001..0.001 rows=5 loops=14400)
+                                Index Cond: ((user_id = b.user_id) AND (category_id = b.category_id) AND (occurred_on >= b.starts_on) AND (occurred_on < b.ends_on))
+                                Heap Fetches: 0
+                                Buffers: shared hit=43698
+                          ->  Index Scan using accounts_pkey on accounts a  (cost=0.28..8.30 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=72202)
+                                Index Cond: ((user_id = b.user_id) AND (account_id = t.account_id))
+                                Filter: (currency_code = b.currency_code)
+                                Rows Removed by Filter: 0
+                                Buffers: shared hit=216606
+Planning:
+  Buffers: shared hit=32
+Planning Time: 0.432 ms
+Execution Time: 138.069 ms

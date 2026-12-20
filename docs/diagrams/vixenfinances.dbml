@@ -1,0 +1,197 @@
+// VixenFinances — операционная модель
+// Database: PostgreSQL
+// Docs: https://dbml.dbdiagram.io/docs
+
+Project VixenFinances {
+  database_type: 'PostgreSQL'
+}
+
+Enum category_kind {
+  income
+  expense
+}
+
+Enum transaction_kind {
+  income
+  expense
+  transfer
+}
+
+// ==========================================
+// Справочники
+// ==========================================
+
+Table banks {
+  bank_id bigint [pk, increment]
+  name text [not null]
+}
+
+Table currencies {
+  currency_code char(3) [pk]
+  name text [not null]
+  minor_units smallint [not null, note: 'Число десятичных знаков, от 0 до 4']
+}
+
+Table account_types {
+  account_type_code text [pk]
+  name text [not null]
+}
+
+// ==========================================
+// Пользователи
+// ==========================================
+
+Table users {
+  user_id bigint [pk, increment]
+  email text [not null, unique]
+  display_name text [not null]
+}
+
+// ==========================================
+// Финансовые счета
+// ==========================================
+
+Table accounts {
+  user_id bigint [not null]
+  account_id bigint [not null, increment]
+  account_type_code text [not null]
+  bank_id bigint
+  currency_code char(3) [not null]
+  name text [not null]
+  opening_balance numeric(19,4) [not null, default: 0]
+  opened_on date [not null]
+  closed_on date
+
+  indexes {
+    (user_id, account_id) [pk]
+  }
+}
+
+// ==========================================
+// Категории и контрагенты
+// ==========================================
+
+Table categories {
+  user_id bigint [not null]
+  category_id bigint [not null, increment]
+  kind category_kind [not null]
+  name text [not null]
+
+  indexes {
+    (user_id, category_id) [pk]
+    (user_id, kind, name) [unique]
+  }
+}
+
+Table merchants {
+  user_id bigint [not null]
+  merchant_id bigint [not null, increment]
+  name text [not null]
+
+  indexes {
+    (user_id, merchant_id) [pk]
+  }
+}
+
+// ==========================================
+// Финансовые операции
+// ==========================================
+
+Table transactions {
+  user_id bigint [not null]
+  transaction_id bigint [not null, increment]
+  kind transaction_kind [not null]
+  occurred_on date [not null]
+  account_id bigint [not null, note: 'Счёт операции, для перевода — счёт списания']
+  destination_account_id bigint
+  category_id bigint
+  merchant_id bigint
+  amount numeric(19,4) [not null]
+  destination_amount numeric(19,4)
+  description text
+
+  indexes {
+    (user_id, transaction_id) [pk]
+  }
+}
+
+// ==========================================
+// Финансовые цели
+// ==========================================
+
+Table financial_goals {
+  user_id bigint [not null]
+  account_id bigint [not null]
+  name text [not null]
+  target_amount numeric(19,4) [not null]
+  target_on date
+
+  indexes {
+    (user_id, account_id) [pk]
+  }
+}
+
+// ==========================================
+// Бюджеты
+// ==========================================
+
+Table budgets {
+  user_id bigint [not null]
+  budget_id bigint [not null, increment]
+  category_id bigint [not null]
+  currency_code char(3) [not null]
+  starts_on date [not null]
+  ends_on date [not null]
+  limit_amount numeric(19,4) [not null]
+
+  indexes {
+    (user_id, budget_id) [pk]
+    (user_id, category_id, currency_code, starts_on) [unique]
+  }
+}
+
+// ==========================================
+// Связи: счета
+// ==========================================
+
+Ref: accounts.user_id > users.user_id [delete: restrict, update: restrict]
+
+Ref: accounts.account_type_code > account_types.account_type_code [delete: restrict, update: restrict]
+
+Ref: accounts.bank_id > banks.bank_id [delete: restrict, update: restrict]
+
+Ref: accounts.currency_code > currencies.currency_code [delete: restrict, update: restrict]
+
+// ==========================================
+// Связи: категории и контрагенты
+// ==========================================
+
+Ref: categories.user_id > users.user_id [delete: restrict, update: restrict]
+
+Ref: merchants.user_id > users.user_id [delete: restrict, update: restrict]
+
+// ==========================================
+// Связи: операции
+// ==========================================
+
+Ref transaction_source_account: transactions.(user_id, account_id) > accounts.(user_id, account_id) [delete: restrict, update: restrict]
+
+Ref transaction_destination_account: transactions.(user_id, destination_account_id) > accounts.(user_id, account_id) [delete: restrict, update: restrict]
+
+Ref transaction_category: transactions.(user_id, category_id) > categories.(user_id, category_id) [delete: restrict, update: restrict]
+
+Ref transaction_merchant: transactions.(user_id, merchant_id) > merchants.(user_id, merchant_id) [delete: restrict, update: restrict]
+
+// ==========================================
+// Связи: финансовые цели
+// ==========================================
+
+Ref financial_goal_account: accounts.(user_id, account_id) - financial_goals.(user_id, account_id) [delete: restrict, update: restrict]
+
+// ==========================================
+// Связи: бюджеты
+// ==========================================
+
+Ref budget_category: budgets.(user_id, category_id) > categories.(user_id, category_id) [delete: restrict, update: restrict]
+
+Ref budget_currency: budgets.currency_code > currencies.currency_code [delete: restrict, update: restrict]

@@ -1,0 +1,24 @@
+Sort  (cost=8824.69..8874.69 rows=20000 width=112) (actual time=72.843..73.193 rows=6508 loops=1)
+  Sort Key: t.user_id, a.currency_code, ((t.occurred_on - ((EXTRACT(day FROM t.occurred_on))::integer - 1)))
+  Sort Method: quicksort  Memory: 561kB
+  Buffers: shared hit=2524
+  ->  HashAggregate  (cost=6845.92..7395.92 rows=20000 width=112) (actual time=67.796..70.371 rows=6508 loops=1)
+        Group Key: t.user_id, a.currency_code, (t.occurred_on - ((EXTRACT(day FROM t.occurred_on))::integer - 1))
+        Batches: 1  Memory Usage: 5009kB
+        Buffers: shared hit=2524
+        ->  Hash Join  (cost=1457.00..5226.12 rows=92560 width=26) (actual time=0.929..38.467 rows=92559 loops=1)
+              Hash Cond: ((t.user_id = a.user_id) AND (t.account_id = a.account_id))
+              Buffers: shared hit=2524
+              ->  Seq Scan on transactions t  (cost=0.00..2357.00 rows=92560 width=30) (actual time=0.007..9.521 rows=92559 loops=1)
+                    Filter: (kind = ANY ('{income,expense}'::transaction_kind[]))
+                    Rows Removed by Filter: 7441
+                    Buffers: shared hit=1107
+              ->  Hash  (cost=1433.00..1433.00 rows=1600 width=20) (actual time=0.915..0.916 rows=1600 loops=1)
+                    Buckets: 2048  Batches: 1  Memory Usage: 104kB
+                    Buffers: shared hit=1417
+                    ->  Seq Scan on accounts a  (cost=0.00..1433.00 rows=1600 width=20) (actual time=0.004..0.736 rows=1600 loops=1)
+                          Buffers: shared hit=1417
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.343 ms
+Execution Time: 73.461 ms

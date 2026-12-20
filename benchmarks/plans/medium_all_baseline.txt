@@ -1,0 +1,67 @@
+Sort  (cost=9173.31..9173.95 rows=259 width=221) (actual time=332.534..333.459 rows=14400 loops=1)
+  Sort Key: b.user_id, b.starts_on, b.budget_id
+  Sort Method: quicksort  Memory: 2674kB
+  Buffers: shared hit=3698, temp read=6606 written=1394
+  ->  Hash Join  (cost=8801.74..9162.92 rows=259 width=221) (actual time=309.163..323.560 rows=14400 loops=1)
+        Hash Cond: ((totals.user_id = c.user_id) AND (b.category_id = c.category_id))
+        Buffers: shared hit=3698, temp read=6606 written=1394
+        ->  Hash Join  (cost=8721.74..9077.03 rows=259 width=132) (actual time=308.669..315.908 rows=14400 loops=1)
+              Hash Cond: (totals.user_id = u.user_id)
+              Buffers: shared hit=3678, temp read=6606 written=1394
+              ->  Hash Join  (cost=8706.74..9061.34 rows=259 width=81) (actual time=308.586..313.685 rows=14400 loops=1)
+                    Hash Cond: ((b.user_id = totals.user_id) AND (b.budget_id = totals.budget_id))
+                    Buffers: shared hit=3672, temp read=6606 written=1394
+                    ->  Seq Scan on budgets b  (cost=0.00..279.00 rows=14400 width=41) (actual time=0.002..1.089 rows=14400 loops=1)
+                          Buffers: shared hit=135
+                    ->  Hash  (cost=8685.14..8685.14 rows=1440 width=48) (actual time=308.578..308.584 rows=14400 loops=1)
+                          Buckets: 16384 (originally 2048)  Batches: 1 (originally 1)  Memory Usage: 933kB
+                          Buffers: shared hit=3537, temp read=6606 written=1394
+                          ->  Subquery Scan on totals  (cost=8652.74..8685.14 rows=1440 width=48) (actual time=302.440..306.837 rows=14400 loops=1)
+                                Buffers: shared hit=3537, temp read=6606 written=1394
+                                ->  HashAggregate  (cost=8652.74..8670.74 rows=1440 width=48) (actual time=302.439..305.480 rows=14400 loops=1)
+                                      Group Key: b_1.user_id, b_1.budget_id
+                                      Batches: 1  Memory Usage: 5905kB
+                                      Buffers: shared hit=3537, temp read=6606 written=1394
+                                      ->  Merge Left Join  (cost=7166.59..8544.74 rows=14400 width=48) (actual time=148.467..291.730 rows=55416 loops=1)
+                                            Merge Cond: ((b_1.user_id = e.user_id) AND (b_1.category_id = e.category_id) AND (b_1.currency_code = e.currency_code))
+                                            Join Filter: ((e.occurred_on >= b_1.starts_on) AND (e.occurred_on < b_1.ends_on))
+                                            Rows Removed by Join Filter: 535018
+                                            Buffers: shared hit=3537, temp read=6606 written=1394
+                                            ->  Index Scan using budgets_user_id_category_id_currency_code_starts_on_key on budgets b_1  (cost=0.29..1070.17 rows=14400 width=36) (actual time=0.004..2.463 rows=14400 loops=1)
+                                                  Buffers: shared hit=1013
+                                            ->  Sort  (cost=7166.30..7216.30 rows=20000 width=56) (actual time=148.457..206.104 rows=596937 loops=1)
+                                                  Sort Key: e.user_id, e.category_id, e.currency_code
+                                                  Sort Method: external sort  Disk: 2792kB
+                                                  Buffers: shared hit=2524, temp read=4032 written=1394
+                                                  ->  Subquery Scan on e  (cost=5287.53..5737.53 rows=20000 width=56) (actual time=76.579..113.616 rows=61940 loops=1)
+                                                        Buffers: shared hit=2524, temp read=342 written=695
+                                                        ->  HashAggregate  (cost=5287.53..5537.53 rows=20000 width=56) (actual time=76.579..107.605 rows=61940 loops=1)
+                                                              Group Key: t.user_id, t.category_id, a.currency_code, t.occurred_on
+                                                              Batches: 5  Memory Usage: 8241kB  Disk Usage: 3552kB
+                                                              Buffers: shared hit=2524, temp read=342 written=695
+                                                              ->  Hash Join  (cost=1457.00..4250.20 rows=82987 width=30) (actual time=1.067..40.742 rows=83000 loops=1)
+                                                                    Hash Cond: ((t.user_id = a.user_id) AND (t.account_id = a.account_id))
+                                                                    Buffers: shared hit=2524
+                                                                    ->  Seq Scan on transactions t  (cost=0.00..2357.00 rows=82987 width=34) (actual time=0.186..7.970 rows=83000 loops=1)
+                                                                          Filter: (kind = 'expense'::transaction_kind)
+                                                                          Rows Removed by Filter: 17000
+                                                                          Buffers: shared hit=1107
+                                                                    ->  Hash  (cost=1433.00..1433.00 rows=1600 width=20) (actual time=0.878..0.880 rows=1600 loops=1)
+                                                                          Buckets: 2048  Batches: 1  Memory Usage: 104kB
+                                                                          Buffers: shared hit=1417
+                                                                          ->  Seq Scan on accounts a  (cost=0.00..1433.00 rows=1600 width=20) (actual time=0.004..0.701 rows=1600 loops=1)
+                                                                                Buffers: shared hit=1417
+              ->  Hash  (cost=10.00..10.00 rows=400 width=51) (actual time=0.080..0.080 rows=400 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 43kB
+                    Buffers: shared hit=6
+                    ->  Seq Scan on users u  (cost=0.00..10.00 rows=400 width=51) (actual time=0.002..0.036 rows=400 loops=1)
+                          Buffers: shared hit=6
+        ->  Hash  (cost=44.00..44.00 rows=2400 width=33) (actual time=0.473..0.473 rows=2400 loops=1)
+              Buckets: 4096  Batches: 1  Memory Usage: 198kB
+              Buffers: shared hit=20
+              ->  Seq Scan on categories c  (cost=0.00..44.00 rows=2400 width=33) (actual time=0.009..0.195 rows=2400 loops=1)
+                    Buffers: shared hit=20
+Planning:
+  Buffers: shared hit=50
+Planning Time: 0.699 ms
+Execution Time: 335.504 ms
